@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF para Markdown</title>
+<meta name="theme-color" content="#8B6F3F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDF→MD">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --ink:#1C2333;
+    --paper:#FBFAF7;
+    --paper-dim:#F1EFE8;
+    --accent:#8B6F3F;
+    --accent-dark:#6E5730;
+    --muted:#6B7280;
+    --border:#DAD5C8;
+    --success:#3F6B4F;
+    --success-bg:#EAF2EC;
+    --error:#A23B3B;
+    --error-bg:#FBEDED;
+    --active-bg:#F5F0E6;
+    --shadow: 0 1px 2px rgba(28,35,51,.04), 0 4px 14px rgba(28,35,51,.06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#EDEAE3;
+      --paper:#1B1D22;
+      --paper-dim:#232630;
+      --accent:#D8B486;
+      --accent-dark:#C9A876;
+      --muted:#9CA3AF;
+      --border:#3A3D46;
+      --success:#6FBF8B;
+      --success-bg:rgba(111,191,139,.12);
+      --error:#E9807F;
+      --error-bg:rgba(233,128,127,.14);
+      --active-bg:rgba(216,180,134,.14);
+      --shadow: 0 1px 2px rgba(0,0,0,.2), 0 4px 14px rgba(0,0,0,.28);
+      color-scheme: dark;
+    }
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  header{padding-top:calc(28px + env(safe-area-inset-top,0px));}
+  footer{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));}
+  select,textarea,input{font-size:16px;}
+  .install-bar{display:none;margin:0 0 16px;padding:12px 14px;border:1px solid var(--accent);background:var(--active-bg);border-radius:12px;font-size:13.5px;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;}
+  .install-bar .btn{min-height:40px;padding:9px 14px;font-size:13.5px;}
+  .offline-badge{display:inline-block;margin-top:10px;font-size:12px;color:var(--success);background:var(--success-bg);padding:4px 10px;border-radius:99px;}
+  body{
+    margin:0;
+    background:var(--paper-dim);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:560px;margin:0 auto;min-height:100vh;background:var(--paper);display:flex;flex-direction:column;}
+  header{padding:28px 20px 22px;border-bottom:1px solid var(--border);}
+  .seal{width:36px;height:36px;border:2px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Georgia,'Times New Roman',serif;font-weight:700;color:var(--accent);font-size:15px;margin-bottom:14px;}
+  h1{font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:700;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0;}
+  main{padding:20px 20px 44px;flex:1;min-width:0;}
+  .card{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);}
+  .card + .card{margin-top:16px;}
+  .card h2{font-family:Georgia,serif;font-size:15.5px;font-weight:700;margin:0 0 4px;}
+  .drop{border:1.5px dashed var(--border);border-radius:12px;padding:36px 20px;text-align:center;background:var(--paper-dim);transition:border-color .15s ease, background .15s ease;}
+  .drop.active{border-color:var(--accent);background:var(--active-bg);}
+  .drop-icon{width:42px;height:42px;margin:0 auto 14px;color:var(--accent);}
+  .drop p{margin:0 0 4px;font-size:15.5px;}
+  .drop .hint{color:var(--muted);font-size:13px;}
+  #fileInput{display:none;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;padding:14px 20px;min-height:48px;font-size:15.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s ease, opacity .15s ease, transform .1s ease;}
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:var(--accent-dark);}
+  .btn-primary:disabled{opacity:.45;cursor:default;transform:none;}
+  .btn-secondary{background:var(--paper-dim);color:var(--ink);border:1px solid var(--border);}
+  .btn-secondary:hover{background:var(--active-bg);}
+  .btn-secondary:disabled{opacity:.45;cursor:default;transform:none;}
+  .btn-block{width:100%;margin-top:16px;}
+  .filename{margin-top:16px;font-size:14px;color:var(--ink);display:none;align-items:center;gap:8px;justify-content:center;}
+  #progress{margin-top:16px;display:none;}
+  .page-item{border-bottom:1px solid var(--border);}
+  .page-item:last-child{border-bottom:none;}
+  .page-row{display:flex;align-items:center;gap:10px;padding:11px 0;font-size:13.5px;flex-wrap:wrap;}
+  .page-num{color:var(--muted);min-width:64px;flex-shrink:0;}
+  .page-status{flex:1;min-width:0;}
+  .page-method{font-size:11.5px;color:var(--muted);}
+  .ocr-toggle-btn{background:none;border:none;padding:6px 0;margin-left:2px;color:var(--accent);font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer;font-family:inherit;}
+  .page-ocr-panel{display:none;padding:0 0 16px;}
+  .page-ocr-panel.open{display:block;}
+  .page-ocr-panel img{max-width:100%;border:1px solid var(--border);border-radius:8px;display:block;margin-bottom:10px;}
+  .page-ocr-panel textarea{min-height:140px;}
+  .page-ocr-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .page-ocr-actions .btn{flex:1;min-width:130px;padding:11px 14px;font-size:13.5px;min-height:42px;}
+  .page-ocr-status{font-size:11.5px;color:var(--muted);margin:8px 0 0;}
+  .spinner{width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+  @media (prefers-reduced-motion: reduce){.spinner{animation:none;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .check{color:var(--success);font-size:15px;flex-shrink:0;}
+  .fail{color:var(--error);font-size:15px;flex-shrink:0;}
+  .warn{color:var(--accent);font-size:15px;font-weight:700;flex-shrink:0;}
+  #resultCard{margin-top:16px;display:none;}
+  .result-meta{color:var(--muted);font-size:12.5px;margin:0 0 14px;}
+  .result-actions{display:flex;flex-direction:column;gap:10px;}
+  details.raw-details{margin-top:16px;border-top:1px solid var(--border);padding-top:14px;}
+  details.raw-details > summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink);list-style:none;display:flex;align-items:center;gap:6px;}
+  details.raw-details > summary::-webkit-details-marker{display:none;}
+  details.raw-details > summary::before{content:"▸";color:var(--accent);font-size:12px;transition:transform .15s ease;}
+  details.raw-details[open] > summary::before{transform:rotate(90deg);}
+  details.raw-details .raw-body{margin-top:12px;}
+  textarea{width:100%;min-height:220px;max-height:340px;padding:14px;border:1px solid var(--border);border-radius:8px;font-family:'SF Mono',Consolas,Monaco,monospace;font-size:12.5px;line-height:1.55;background:var(--paper-dim);color:var(--ink);resize:vertical;}
+  .out-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .out-actions .btn{flex:1;min-width:130px;}
+  .note{color:var(--muted);font-size:12.5px;line-height:1.5;margin:10px 0 0;}
+  .note.warn-note{color:var(--error);}
+  .error-banner{margin-top:16px;padding:13px 14px;background:var(--error-bg);border:1px solid var(--error);border-radius:10px;color:var(--error);font-size:13.5px;display:none;}
+  .reset-row{margin-top:20px;display:none;}
+  #summaryCard{margin-top:16px;display:none;}
+  footer{padding:18px 20px 28px;color:var(--muted);font-size:12px;line-height:1.5;border-top:1px solid var(--border);text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="seal">OJ</div>
+    <h1>PDF para Markdown</h1>
+    <p class="sub">Escolha um PDF. O texto de cada página é extraído automaticamente; páginas escaneadas passam por OCR automático no próprio aparelho — funciona sem internet, sem IA e sem enviar nada para fora do celular.</p>
+    <span class="offline-badge" id="offlineBadge">Pronto para uso offline</span>
+  </header>
+
+  <main>
+    <div class="install-bar" id="installBar"><span>Instale o app na tela inicial do celular.</span><button class="btn btn-primary" id="installBtn" type="button">Instalar</button></div>
+    <div class="card">
+      <div class="drop" id="dropZone">
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 3v12m0-12l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p><strong>Toque para escolher um PDF</strong></p>
+        <p class="hint">ou arraste o arquivo aqui</p>
+        <input type="file" id="fileInput" accept="application/pdf,.pdf">
+        <button class="btn btn-secondary" id="chooseBtn" style="margin-top:16px;">Escolher arquivo</button>
+        <div class="filename" id="filename"></div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label for="ocrDpi" style="display:block;font-size:13.5px;font-weight:600;margin-bottom:6px;">Qualidade do OCR (páginas escaneadas)</label>
+        <select id="ocrDpi" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--paper-dim);color:var(--ink);font-size:14px;font-family:inherit;">
+          <option value="300" selected>300 dpi — recomendado (rápido e suficiente para scans comuns)</option>
+          <option value="450">450 dpi — mais lento, letra muito pequena</option>
+          <option value="600">600 dpi — bem mais lento e pesado; só vale se o scan original for de 600 dpi</option>
+        </select>
+        <p class="note">Aumentar o dpi acima da resolução do próprio scan não melhora a leitura, só deixa mais lento e pode travar o navegador.</p>
+      </div>
+      <div style="margin-top:14px;">
+        <label for="ocrPre" style="display:block;font-size:13.5px;font-weight:600;margin-bottom:6px;">Tratamento da imagem antes do OCR</label>
+        <select id="ocrPre" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--paper-dim);color:var(--ink);font-size:14px;font-family:inherit;">
+          <option value="gray" selected>Tons de cinza + contraste — recomendado</option>
+          <option value="bw">Preto e branco (limiar automático) — para scans manchados ou fundo cinza</option>
+          <option value="none">Nenhum (imagem original)</option>
+        </select>
+        <p class="note">Só afeta o que o OCR enxerga; o PDF original não é alterado. Preto e branco pode apagar traços finos de manuscrito e carimbos claros — se a leitura piorar, volte para tons de cinza.</p>
+      </div>
+      <button class="btn btn-primary btn-block" id="convertBtn" disabled>Converter para Markdown</button>
+
+      <div class="error-banner" id="errorBanner"></div>
+    </div>
+
+    <div class="card" id="progress">
+      <h2>Processando páginas</h2>
+      <p class="note" id="ocrCapNote" hidden></p>
+      <button class="btn btn-secondary" id="cancelOcrBtn" style="display:none;margin:0 0 10px;min-height:40px;padding:9px 16px;font-size:13.5px;">Cancelar leitura automática</button>
+      <div id="pageList"></div>
+    </div>
+
+    <div class="card" id="resultCard">
+      <h2>Resultado</h2>
+      <p class="result-meta" id="outMeta"></p>
+      <p class="note warn-note" id="ocrWarningNote" hidden>⚠️ Uma ou mais páginas foram lidas por OCR automático — a leitura de números, nomes e campos manuscritos pode conter erros. Revise tudo antes de usar o resultado.</p>
+
+      <div class="result-actions">
+        <button class="btn btn-primary btn-block" id="genSummaryBtn" style="margin-top:0;">Gerar resumo em tópicos (sem IA)</button>
+      </div>
+
+      <p class="note" style="margin-top:16px;">Exportar o texto completo como documento:</p>
+      <div class="out-actions"><button type="button" class="btn btn-secondary export-btn" data-fmt="docx" data-src="main">Baixar .docx</button><button type="button" class="btn btn-secondary export-btn" data-fmt="pdf" data-src="main">Baixar .pdf</button><button type="button" class="btn btn-secondary export-btn" data-fmt="epub" data-src="main">Baixar .epub</button></div>
+
+      <details class="raw-details" id="rawDetails">
+        <summary>Ver / baixar o Markdown completo</summary>
+        <div class="raw-body">
+          <textarea id="outText" readonly></textarea>
+          <div class="out-actions">
+            <button class="btn btn-primary" id="downloadBtn">Baixar .md</button>
+            <button class="btn btn-secondary" id="copyBtn">Copiar texto</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" id="summaryCard">
+      <h2>Resumo em tópicos</h2>
+      <p class="result-meta" id="summaryMeta"></p>
+      <textarea id="summaryText" placeholder="O resumo aparece aqui — você pode editar o texto livremente."></textarea>
+      <p class="note">Exportar o resumo como documento:</p>
+      <div class="out-actions"><button type="button" class="btn btn-secondary export-btn" data-fmt="docx" data-src="summary">Baixar .docx</button><button type="button" class="btn btn-secondary export-btn" data-fmt="pdf" data-src="summary">Baixar .pdf</button><button type="button" class="btn btn-secondary export-btn" data-fmt="epub" data-src="summary">Baixar .epub</button></div>
+      <div class="out-actions">
+        <button class="btn btn-primary" id="summaryDownloadBtn">Baixar resumo (.md)</button>
+        <button class="btn btn-secondary" id="summaryCopyBtn">Copiar resumo</button>
+      </div>
+    </div>
+
+    <div class="reset-row" id="resetRow">
+      <button class="btn btn-secondary btn-block" id="resetBtn" style="margin-top:0;">Converter outro arquivo</button>
+    </div>
+  </main>
+
+  <footer>App 100% offline — a conversão, o OCR automático e o resumo em tópicos rodam inteiramente neste aparelho, sem IA e sem enviar nenhum dado para fora dele. O resumo em tópicos aqui é por reconhecimento de padrões de texto (sem IA).</footer>
+</div>
+
+<script>
+// =========================================================================
+// Carregamento resiliente de bibliotecas externas (dois CDNs, com tempo limite)
+// — pensado para redes de órgão público que às vezes bloqueiam um CDN e não outro.
+// =========================================================================
+function loadScriptWithTimeout(url, timeoutMs){
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      script.remove();
+      reject(new Error('tempo esgotado: ' + url));
+    }, timeoutMs);
+    script.onload = () => { if (done) return; done = true; clearTimeout(timer); resolve(); };
+    script.onerror = () => { if (done) return; done = true; clearTimeout(timer); script.remove(); reject(new Error('falha ao carregar: ' + url)); };
+    script.src = url;
+    document.head.appendChild(script);
+  });
+}
+
+async function loadScriptWithFallback(urls, timeoutMs){
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      await loadScriptWithTimeout(url, timeoutMs);
+      return url;
+    } catch (e) {
+      lastErr = e;
+      console.warn('Fonte indisponível, tentando a próxima —', e.message);
+    }
+  }
+  throw lastErr || new Error('Nenhuma fonte disponível.');
+}
+
+const PDFJS_SOURCES = [
+  { lib: 'lib/pdf.min.js', worker: 'lib/pdf.worker.min.js' }
+];
+const TESSERACT_SOURCES = ['lib/tesseract.min.js'];
+
+let pdfjsReadyPromise = (async () => {
+  for (const src of PDFJS_SOURCES) {
+    try {
+      await loadScriptWithTimeout(src.lib, 8000);
+      pdfjsLib.GlobalWorkerOptions.workerSrc = src.worker;
+      return true;
+    } catch (e) {
+      console.warn('pdf.js: tentando próxima fonte…', e.message);
+    }
+  }
+  return false;
+})();
+
+let tesseractLoadPromise = null;
+function ensureTesseractLoaded(){
+  if (!tesseractLoadPromise) {
+    tesseractLoadPromise = loadScriptWithFallback(TESSERACT_SOURCES, 10000).catch(err => {
+      tesseractLoadPromise = null; // permite tentar de novo mais tarde
+      throw err;
+    });
+  }
+  return tesseractLoadPromise;
+}
+
+let tesseractWorkerPromise = null;
+async function getTesseractWorker(){
+  await ensureTesseractLoaded();
+  if (typeof Tesseract === 'undefined') throw new Error('biblioteca de OCR não carregou');
+  if (!tesseractWorkerPromise) {
+    // OEM 1 = só o motor LSTM (o que os pacotes de idioma do Tesseract.js trazem por padrão).
+    // Sem isso, o modo padrão tenta combinar com o motor legado (que não tem dados baixados),
+    // gastando tempo à toa em cada página — reconhecimento fica mais lento sem ganho de qualidade.
+    tesseractWorkerPromise = Tesseract.createWorker('por', 1, { workerPath: new URL('lib/worker.min.js', location.href).href, corePath: new URL('lib/tess-core/', location.href).href, langPath: new URL('lib/lang/', location.href).href, gzip: true, workerBlobURL: false });
+  }
+  return tesseractWorkerPromise;
+}
+
+function ocrFailReason(err){
+  const msg = (err && err.message) || '';
+  if (/tempo esgotado|falha ao carregar|Nenhuma fonte/i.test(msg)) return 'falha ao carregar componente do app';
+  return 'erro no reconhecimento';
+}
+
+// =========================================================================
+// Referências de elementos e estado
+// =========================================================================
+const fileInput = document.getElementById('fileInput');
+const chooseBtn = document.getElementById('chooseBtn');
+const dropZone = document.getElementById('dropZone');
+const filenameEl = document.getElementById('filename');
+const convertBtn = document.getElementById('convertBtn');
+const progressEl = document.getElementById('progress');
+const ocrCapNote = document.getElementById('ocrCapNote');
+const cancelOcrBtn = document.getElementById('cancelOcrBtn');
+const ocrDpiSel = document.getElementById('ocrDpi');
+const ocrPreSel = document.getElementById('ocrPre');
+cancelOcrBtn.addEventListener('click', () => { cancelOcr = true; cancelOcrBtn.textContent = 'Cancelando após a página atual…'; });
+const pageListEl = document.getElementById('pageList');
+const resultCardEl = document.getElementById('resultCard');
+const ocrWarningNote = document.getElementById('ocrWarningNote');
+const outTextEl = document.getElementById('outText');
+const outMetaEl = document.getElementById('outMeta');
+const rawDetailsEl = document.getElementById('rawDetails');
+const downloadBtn = document.getElementById('downloadBtn');
+const copyBtn = document.getElementById('copyBtn');
+const resetRow = document.getElementById('resetRow');
+const resetBtn = document.getElementById('resetBtn');
+const errorBanner = document.getElementById('errorBanner');
+
+const genSummaryBtn = document.getElementById('genSummaryBtn');
+const summaryCard = document.getElementById('summaryCard');
+const summaryMeta = document.getElementById('summaryMeta');
+const summaryText = document.getElementById('summaryText');
+const summaryDownloadBtn = document.getElementById('summaryDownloadBtn');
+const summaryCopyBtn = document.getElementById('summaryCopyBtn');
+
+const AUTO_OCR_PAGE_CAP = 500; // v3: sem limite prático; todas as páginas escaneadas entram na fila
+const LOW_TEXT_THRESHOLD = 150; // v3: menos que isso de caracteres + imagem na página = provável scan com carimbo/rodapé
+const OCR_LONG_SIDE = 3300; // v3: ~300 dpi em A4 (antes: escala 1.6, ~115 dpi)
+let nativeMd = [];
+let cancelOcr = false;
+
+let selectedFile = null;
+let currentPdf = null;
+let pageContents = [];
+let currentPanels = [];
+let currentRows = [];
+let autoOcrAppliedPages = new Set();
+
+// --- Seleção de arquivo ---
+chooseBtn.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('click', (e) => { if (e.target === dropZone) fileInput.click(); });
+['dragover','dragenter'].forEach(evt => dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add('active'); }));
+['dragleave','drop'].forEach(evt => dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove('active'); }));
+dropZone.addEventListener('drop', (e) => {
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  const looksLikePdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  if (looksLikePdf) handleFile(f); else showError('Solte um arquivo .pdf.');
+});
+fileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file){
+  selectedFile = file;
+  filenameEl.style.display = 'flex';
+  filenameEl.textContent = file.name;
+  convertBtn.disabled = false;
+  errorBanner.style.display = 'none';
+}
+
+function showError(msg){
+  errorBanner.textContent = msg;
+  errorBanner.style.display = 'block';
+}
+
+// =========================================================================
+// Conversão PDF → Markdown, com OCR automático (sem clique) para páginas escaneadas
+// =========================================================================
+convertBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  convertBtn.disabled = true;
+  convertBtn.textContent = 'Convertendo…';
+  errorBanner.style.display = 'none';
+  resultCardEl.style.display = 'none';
+  summaryCard.style.display = 'none';
+  ocrWarningNote.hidden = true;
+  ocrCapNote.hidden = true;
+  resetRow.style.display = 'none';
+  pageListEl.innerHTML = '';
+  progressEl.style.display = 'block';
+  rawDetailsEl.open = false;
+  autoOcrAppliedPages = new Set();
+  cancelOcr = false;
+  resetSummary();
+
+  const pdfjsOk = await pdfjsReadyPromise;
+  if (!pdfjsOk) {
+    showError('Não foi possível carregar o componente de leitura de PDF Feche e abra o app de novo; se persistir, reinstale-o.');
+    progressEl.style.display = 'none';
+    convertBtn.disabled = false;
+    convertBtn.textContent = 'Converter para Markdown';
+    return;
+  }
+
+  try {
+    const arrayBuffer = await selectedFile.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    currentPdf = pdf;
+    const numPages = pdf.numPages;
+    const rows = [];
+    const panels = [];
+    pageContents = new Array(numPages).fill('');
+    nativeMd = new Array(numPages).fill('');
+
+    for (let i = 1; i <= numPages; i++) {
+      const item = document.createElement('div');
+      item.className = 'page-item';
+      item.innerHTML = `<div class="page-row"><span class="page-num">Página ${i}</span><span class="spinner"></span><span class="page-status">Analisando…</span></div><div class="page-ocr-panel" id="ocrPanel-${i}"></div>`;
+      pageListEl.appendChild(item);
+      rows.push(item.querySelector('.page-row'));
+      panels.push(item.querySelector('.page-ocr-panel'));
+    }
+    currentPanels = panels;
+    currentRows = rows;
+
+    const textlessPages = [];
+
+    for (let i = 1; i <= numPages; i++) {
+      const row = rows[i-1];
+      const statusSpan = row.querySelector('.page-status');
+      try {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const rawText = textContent.items.map(it => it.str).join(' ').trim();
+        const nonSpace = rawText.replace(/\s+/g, '').length;
+        let scannedLike = nonSpace === 0;
+        if (!scannedLike && nonSpace < LOW_TEXT_THRESHOLD) scannedLike = await pageHasImage(page);
+        page.cleanup();
+
+        if (!scannedLike) {
+          const lines = groupIntoLines(textContent.items);
+          pageContents[i-1] = `## Página ${i}\n\n${lines.join('\n\n')}`;
+          row.querySelector('.spinner').outerHTML = '<span class="check">✓</span>';
+          statusSpan.innerHTML = 'Texto extraído <span class="page-method">(camada de texto)</span>';
+        } else {
+          nativeMd[i-1] = nonSpace > 0 ? `## Página ${i}\n\n${groupIntoLines(textContent.items).join('\n\n')}` : '';
+          pageContents[i-1] = nativeMd[i-1] || `## Página ${i}\n\n*[Sem texto extraível nesta página — provável imagem/scan. Aguardando OCR automático…]*`;
+          const queuedIcon = row.querySelector('.spinner');
+          if (queuedIcon) queuedIcon.outerHTML = '<span class="warn">!</span>';
+          statusSpan.innerHTML = 'Sem texto <span class="page-method">(possível imagem/scan) — na fila do OCR automático</span>';
+          textlessPages.push(i);
+        }
+      } catch (pageErr) {
+        console.error('Erro na página', i, pageErr);
+        pageContents[i-1] = `## Página ${i}\n\n*[Falha ao processar esta página]*`;
+        row.querySelector('.spinner').outerHTML = '<span class="fail">✕</span>';
+        statusSpan.textContent = 'Falha ao processar';
+      }
+    }
+
+    rebuildOutput();
+    resultCardEl.style.display = 'block';
+    resetRow.style.display = 'block';
+
+    // Segunda passada: OCR automático, sem precisar clicar em nada, até o limite da sessão.
+    if (textlessPages.length > 0) {
+      const toAutoOcr = textlessPages.slice(0, AUTO_OCR_PAGE_CAP);
+      cancelOcrBtn.style.display = 'inline-flex';
+      cancelOcrBtn.textContent = 'Cancelar leitura automática';
+      ocrCapNote.hidden = false;
+      for (let k = 0; k < toAutoOcr.length; k++) {
+        if (cancelOcr) {
+          for (const rest of toAutoOcr.slice(k)) markOcrPending(rest);
+          break;
+        }
+        ocrCapNote.textContent = `Lendo por OCR: página ${toAutoOcr[k]} (${k + 1} de ${toAutoOcr.length}). Não feche esta aba.`;
+        await runAutoOcr(toAutoOcr[k]);
+        if (autoOcrAppliedPages.size > 0) ocrWarningNote.hidden = false;
+      }
+      cancelOcrBtn.style.display = 'none';
+      ocrCapNote.textContent = cancelOcr ? 'Leitura automática cancelada. As páginas restantes podem ser lidas com "Ler esta página".' : `Leitura automática concluída (${toAutoOcr.length} página(s) por OCR).`;
+      if (autoOcrAppliedPages.size > 0) ocrWarningNote.hidden = false;
+    }
+
+  } catch (err) {
+    console.error(err);
+    showError('Não foi possível ler este PDF. Verifique se o arquivo não está corrompido ou protegido por senha.');
+  } finally {
+    convertBtn.disabled = false;
+    convertBtn.textContent = 'Converter para Markdown';
+  }
+});
+
+function groupIntoLines(items){
+  const lines = [];
+  let currentLine = [];
+  let lastY = null;
+  let lastLineY = null;
+  const paragraphs = [];
+  let currentPara = [];
+
+  items.forEach(item => {
+    const y = item.transform[5];
+    if (lastY === null || Math.abs(y - lastY) < 2) {
+      currentLine.push(item.str);
+    } else {
+      const lineText = currentLine.join(' ').trim();
+      if (lineText) {
+        if (lastLineY !== null && Math.abs(lastY - lastLineY) > 18) {
+          if (currentPara.length) paragraphs.push(currentPara.join(' '));
+          currentPara = [lineText];
+        } else {
+          currentPara.push(lineText);
+        }
+        lastLineY = lastY;
+      }
+      currentLine = [item.str];
+    }
+    lastY = y;
+  });
+  if (currentLine.length) {
+    const lineText = currentLine.join(' ').trim();
+    if (lineText) currentPara.push(lineText);
+  }
+  if (currentPara.length) paragraphs.push(currentPara.join(' '));
+
+  return paragraphs.length ? paragraphs : ['*[Sem texto detectado]*'];
+}
+
+function rebuildOutput(){
+  const base = selectedFile ? selectedFile.name.replace(/\.pdf$/i,'') : 'documento';
+  const fullMarkdown = `# ${base}\n\n${pageContents.join('\n\n---\n\n')}\n`;
+  outTextEl.value = fullMarkdown;
+  outMetaEl.textContent = `${pageContents.length} página${pageContents.length>1?'s':''} · ${fullMarkdown.length.toLocaleString('pt-BR')} caracteres`;
+}
+
+// Pré-processamento de pixels (RGBA) — cinza + esticar contraste, ou binarização de Otsu
+function preprocessPixels(d, mode){
+  if (mode === 'none') return;
+  const n = d.length / 4;
+  const gray = new Uint8ClampedArray(n);
+  const hist = new Uint32Array(256);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const g = (d[j] * 299 + d[j+1] * 587 + d[j+2] * 114) / 1000 | 0;
+    gray[i] = g;
+    hist[g]++;
+  }
+  let lut = new Uint8ClampedArray(256);
+  if (mode === 'bw') {
+    // Otsu
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, best = 0, thr = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (!wB) continue;
+      const wF = n - wB;
+      if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) { best = between; thr = t; }
+    }
+    for (let t = 0; t < 256; t++) lut[t] = t > thr ? 255 : 0;
+  } else {
+    // contraste: percentis 1% e 99%
+    let acc = 0, lo = 0, hi = 255;
+    const p1 = n * 0.01, p99 = n * 0.99;
+    for (let t = 0; t < 256; t++) { acc += hist[t]; if (acc >= p1) { lo = t; break; } }
+    acc = 0;
+    for (let t = 0; t < 256; t++) { acc += hist[t]; if (acc >= p99) { hi = t; break; } }
+    if (hi - lo < 20) { lo = 0; hi = 255; }
+    for (let t = 0; t < 256; t++) lut[t] = Math.max(0, Math.min(255, (t - lo) * 255 / (hi - lo)));
+  }
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const v = lut[gray[i]];
+    d[j] = d[j+1] = d[j+2] = v;
+    d[j+3] = 255;
+  }
+}
+
+function preprocessCanvas(canvas, mode){
+  if (mode === 'none') return;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  preprocessPixels(img.data, mode);
+  ctx.putImageData(img, 0, 0);
+}
+
+async function pageHasImage(page){
+  try {
+    const ops = await page.getOperatorList();
+    const O = pdfjsLib.OPS;
+    const imgOps = new Set([O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintJpegXObject].filter(v => v !== undefined));
+    return ops.fnArray.some(f => imgOps.has(f));
+  } catch (e) { return false; }
+}
+
+function escapeHtml(t){
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function markOcrPending(pageNum){
+  const row = currentRows[pageNum-1];
+  if (!row) return;
+  const icon = row.querySelector('.spinner, .check, .fail, .warn');
+  if (icon) icon.outerHTML = '<span class="warn">!</span>';
+  row.querySelector('.page-status').innerHTML = `Não lida <span class="page-method">(OCR cancelado)</span> <button type="button" class="ocr-toggle-btn" data-page="${pageNum}">Ler esta página</button>`;
+}
+
+async function renderPageCanvas(pageNum, dpi){
+  const page = await currentPdf.getPage(pageNum);
+  let scale = 1.6;
+  if (dpi) {
+    const base = page.getViewport({ scale: 1 });
+    scale = dpi / 72;
+    const MAX_SIDE = 8200; // evita estourar o limite de canvas do navegador
+    scale = Math.min(scale, MAX_SIDE / Math.max(base.width, base.height));
+  }
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  page.cleanup();
+  return canvas;
+}
+
+// --- OCR automático (Tesseract.js), disparado sem precisar de clique ---
+async function runAutoOcr(pageNum){
+  const row = currentRows[pageNum-1];
+  const panel = currentPanels[pageNum-1];
+  if (!row) return;
+  const statusSpan = row.querySelector('.page-status');
+  const iconSelector = '.spinner, .check, .fail, .warn';
+  const startIcon = row.querySelector(iconSelector);
+  if (startIcon) startIcon.outerHTML = '<span class="spinner"></span>';
+  statusSpan.innerHTML = 'Lendo automaticamente (OCR)… <span class="page-method">pode levar alguns segundos</span>';
+  try {
+    const canvas = await renderPageCanvas(pageNum, parseInt(ocrDpiSel.value, 10) || 300);
+    preprocessCanvas(canvas, ocrPreSel.value);
+    const worker = await getTesseractWorker();
+    const { data } = await worker.recognize(canvas);
+    canvas.width = 0; canvas.height = 0; // libera memória
+    const text = (data.text || '').trim();
+    if (!text) throw new Error('OCR não retornou texto');
+    pageContents[pageNum-1] = `## Página ${pageNum}\n\n${text}`;
+    autoOcrAppliedPages.add(pageNum);
+    const doneIcon = row.querySelector(iconSelector);
+    if (doneIcon) doneIcon.outerHTML = '<span class="check">✓</span>';
+    statusSpan.innerHTML = 'Lido automaticamente por OCR <span class="page-method">(revise antes de usar)</span> <button type="button" class="ocr-toggle-btn" data-page="'+pageNum+'">Ver / corrigir</button>';
+  } catch (err) {
+    console.error('OCR automático falhou na página', pageNum, err);
+    const failNote = `*[OCR automático falhou nesta página (${ocrFailReason(err)}). Necessário ler manualmente.]*`;
+    pageContents[pageNum-1] = nativeMd[pageNum-1] ? `${nativeMd[pageNum-1]}\n\n${failNote}` : `## Página ${pageNum}\n\n*[Sem texto extraível nesta página — OCR automático falhou (${ocrFailReason(err)}). Necessário ler manualmente.]*`;
+    const failIcon = row.querySelector(iconSelector);
+    if (failIcon) failIcon.outerHTML = '<span class="warn">!</span>';
+    statusSpan.innerHTML = `OCR automático falhou <span class="page-method">(${ocrFailReason(err)})</span> <button type="button" class="ocr-toggle-btn" data-page="${pageNum}">Ler esta página</button>`;
+  }
+  rebuildOutput();
+}
+
+function canvasToBlob(canvas){
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+async function toggleOcrPanel(pageNum, btn){
+  const panel = currentPanels[pageNum-1];
+  if (!panel) return;
+  if (panel.classList.contains('open')) {
+    panel.classList.remove('open');
+    btn.textContent = btn.dataset.wasVerCorrigir === '1' ? 'Ver / corrigir' : 'Ler esta página';
+    return;
+  }
+  panel.classList.add('open');
+  btn.dataset.wasVerCorrigir = btn.textContent.indexOf('corrigir') >= 0 ? '1' : '0';
+  btn.textContent = 'Fechar';
+  if (panel.dataset.loaded) return;
+  panel.innerHTML = '<p class="page-ocr-status">Carregando imagem da página…</p>';
+  try {
+    const canvas = await renderPageCanvas(pageNum);
+    const existing = pageContents[pageNum-1] || '';
+    const isPlaceholder = /Aguardando OCR automático|OCR automático falhou|Sem texto extraível/.test(existing) && !autoOcrAppliedPages.has(pageNum);
+    const currentText = isPlaceholder ? '' : existing.replace(/^## Página \d+\n\n/, '');
+    panel.innerHTML = `<img src="${canvas.toDataURL('image/jpeg', 0.8)}" alt="Página ${pageNum} do PDF"><textarea id="ocrText-${pageNum}" placeholder="Digite ou corrija aqui o texto desta página.">${escapeHtml(currentText)}</textarea><div class="page-ocr-actions"><button type="button" class="btn btn-secondary ocr-save-btn" data-page="${pageNum}">Usar este texto</button></div><p class="page-ocr-status" id="ocrStatus-${pageNum}"></p>`;
+    panel.dataset.loaded = '1';
+  } catch (err) {
+    console.error('Falha ao carregar imagem da página', pageNum, err);
+    panel.innerHTML = '<p class="page-ocr-status">Não foi possível carregar a imagem desta página.</p>';
+  }
+}
+
+function applyManualOcr(pageNum){
+  const textarea = document.getElementById(`ocrText-${pageNum}`);
+  const statusEl = document.getElementById(`ocrStatus-${pageNum}`);
+  if (!textarea) return;
+  const text = textarea.value.trim();
+  if (!text) {
+    if (statusEl) statusEl.textContent = 'Digite algum texto antes de usar.';
+    return;
+  }
+  pageContents[pageNum-1] = `## Página ${pageNum}\n\n${text}`;
+  autoOcrAppliedPages.add(pageNum); // passou por revisão manual — mantém o aviso geral de revisão por precaução
+  rebuildOutput();
+  if (statusEl) statusEl.textContent = 'Texto aplicado ao resultado.';
+  const row = currentRows[pageNum-1];
+  if (row) {
+    const icon = row.querySelector('.spinner, .warn, .check, .fail');
+    if (icon) icon.outerHTML = '<span class="check">✓</span>';
+    row.querySelector('.page-status').innerHTML = 'Texto revisado manualmente <span class="page-method">(OK)</span>';
+  }
+}
+
+pageListEl.addEventListener('click', (e) => {
+  const toggleBtn = e.target.closest('.ocr-toggle-btn');
+  if (toggleBtn) { toggleOcrPanel(parseInt(toggleBtn.dataset.page, 10), toggleBtn); return; }
+  const saveBtn = e.target.closest('.ocr-save-btn');
+  if (saveBtn) applyManualOcr(parseInt(saveBtn.dataset.page, 10));
+});
+
+// --- Baixar / copiar o Markdown convertido (Blob — funciona normalmente fora do Artifact) ---
+async function shareOrDownload(filename, blob){
+  try {
+    const f = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+    if (navigator.canShare && navigator.canShare({ files: [f] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      await navigator.share({ files: [f], title: filename });
+      return true;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return true; }
+  return false;
+}
+function triggerBlobDownload(filename, text){
+  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+  shareOrDownload(filename, blob).then(done => { if (!done) plainDownload(filename, blob); });
+}
+function _unusedBlobDownload(filename, blob){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+downloadBtn.addEventListener('click', () => {
+  const base = selectedFile ? selectedFile.name.replace(/\.pdf$/i,'') : 'documento';
+  triggerBlobDownload(`${base}.md`, outTextEl.value);
+});
+
+copyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(outTextEl.value);
+    const original = copyBtn.textContent;
+    copyBtn.textContent = 'Copiado!';
+    setTimeout(() => { copyBtn.textContent = original; }, 1500);
+  } catch (e) {
+    outTextEl.select();
+    try { document.execCommand('copy'); } catch(e2) {}
+  }
+});
+
+// =========================================================================
+// Resumo em tópicos — reconhecimento de padrões de texto (SEM IA, não depende de internet)
+// =========================================================================
+function extractAll(regex, text, limit){
+  const matches = [];
+  const seen = new Set();
+  let m;
+  while ((m = regex.exec(text)) && matches.length < limit) {
+    const val = m[0].trim();
+    if (val && !seen.has(val)) { seen.add(val); matches.push(val); }
+  }
+  return matches;
+}
+
+function buildSimpleSummary(markdown){
+  const sections = [];
+
+  const processo = extractAll(/\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/g, markdown, 5);
+  if (processo.length) sections.push(['Número(s) de processo', processo]);
+
+  const partyRe = /(Requerente|Requerido|Autor|R[ée]u|Ré|Exequente|Executado|Reclamante|Reclamado|Impetrante|Impetrado|Agravante|Agravado|Apelante|Apelado|Embargante|Embargado)\s*:\s*([^\n]+)/gi;
+  const partes = [];
+  let pm;
+  while ((pm = partyRe.exec(markdown)) && partes.length < 15) {
+    const line = `${pm[1]}: ${pm[2].trim()}`;
+    if (!partes.includes(line)) partes.push(line);
+  }
+  if (partes.length) sections.push(['Partes', partes]);
+
+  const datas = extractAll(/\b\d{2}\/\d{2}\/\d{4}\b/g, markdown, 15);
+  if (datas.length) sections.push(['Datas encontradas', datas]);
+
+  const prazos = extractAll(/prazo\s+de\s+\d+[^.\n]{0,40}dias?[^.\n]*/gi, markdown, 10);
+  if (prazos.length) sections.push(['Prazos', prazos]);
+
+  const valores = extractAll(/R\$\s*[\d.,]+/g, markdown, 15);
+  if (valores.length) sections.push(['Valores', valores]);
+
+  const enderecos = extractAll(/\b(Rua|Av\.|Avenida|Travessa|Alameda|Rodovia|Praça|Bairro)[^\n]{5,120}/gi, markdown, 10);
+  if (enderecos.length) sections.push(['Endereços', enderecos]);
+
+  const docs = extractAll(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, markdown, 10);
+  if (docs.length) sections.push(['CPF/CNPJ encontrados', docs]);
+
+  const telefones = extractAll(/\(?\d{2}\)?\s?9?\d{4}[-.\s]?\d{4}/g, markdown, 10);
+  if (telefones.length) sections.push(['Telefones encontrados', telefones]);
+
+  if (!sections.length) {
+    return '*Resumo gerado por reconhecimento automático de padrões de texto (sem IA).*\n\nNão foi possível identificar automaticamente nenhum dos padrões buscados (processo, partes, datas, valores, endereços, documentos, telefones) neste texto. Revise o Markdown completo manualmente.\n';
+  }
+
+  let out = '*Resumo gerado por reconhecimento automático de padrões de texto (sem IA) — revise sempre antes de usar; pode haver itens incorretos ou faltantes, e esta lista não interpreta o conteúdo do documento.*\n\n';
+  sections.forEach(([title, items]) => {
+    out += `## ${title}\n`;
+    items.forEach(it => { out += `- ${it}\n`; });
+    out += '\n';
+  });
+  return out;
+}
+
+function resetSummary(){
+  summaryCard.style.display = 'none';
+  summaryText.value = '';
+  summaryMeta.textContent = '';
+}
+
+genSummaryBtn.addEventListener('click', () => {
+  const summary = buildSimpleSummary(outTextEl.value);
+  summaryText.value = summary;
+  summaryMeta.textContent = `${summary.length.toLocaleString('pt-BR')} caracteres · extração automática (sem IA)`;
+  summaryCard.style.display = 'block';
+  summaryCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+summaryDownloadBtn.addEventListener('click', () => {
+  const base = selectedFile ? selectedFile.name.replace(/\.pdf$/i,'') : 'documento';
+  triggerBlobDownload(`${base}-resumo.md`, summaryText.value);
+});
+
+summaryCopyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(summaryText.value);
+    const original = summaryCopyBtn.textContent;
+    summaryCopyBtn.textContent = 'Copiado!';
+    setTimeout(() => { summaryCopyBtn.textContent = original; }, 1500);
+  } catch (e) {
+    summaryText.select();
+    try { document.execCommand('copy'); } catch(e2) {}
+  }
+});
+
+// =========================================================================
+// ===== Exportar: .docx / .pdf / .epub (gerados no próprio navegador) =====
+// =========================================================================
+const JSZIP_SOURCES = ['lib/jszip.min.js'];
+const JSPDF_SOURCES = ['lib/jspdf.umd.min.js'];
+let jszipPromise = null, jspdfPromise = null;
+function ensureJSZip(){
+  if (typeof JSZip !== 'undefined') return Promise.resolve();
+  if (!jszipPromise) jszipPromise = loadScriptWithFallback(JSZIP_SOURCES, 10000).catch(e => { jszipPromise = null; throw e; });
+  return jszipPromise;
+}
+function ensureJsPdf(){
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+  if (!jspdfPromise) jspdfPromise = loadScriptWithFallback(JSPDF_SOURCES, 10000).catch(e => { jspdfPromise = null; throw e; });
+  return jspdfPromise;
+}
+
+function xmlEsc(t){
+  return String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function cleanInline(t){
+  return t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^\*([\s\S]*)\*$/, '$1').trim();
+}
+
+// Markdown simples (o que o app gera) -> lista de blocos
+function mdToBlocks(md){
+  const blocks = [];
+  String(md).replace(/\r/g, '').split(/\n{2,}/).forEach(chunk => {
+    const t = chunk.trim();
+    if (!t) return;
+    if (/^---+$/.test(t)) { blocks.push({ type: 'hr' }); return; }
+    const lines = t.split('\n');
+    let i = 0;
+    while (i < lines.length && /^#{1,3}\s/.test(lines[i])) {
+      const m = lines[i].match(/^(#{1,3})\s+(.*)$/);
+      blocks.push({ type: 'h' + m[1].length, text: cleanInline(m[2]) });
+      i++;
+    }
+    const rest = lines.slice(i);
+    if (!rest.length) return;
+    if (rest.every(l => /^\s*[-*]\s+/.test(l))) {
+      rest.forEach(l => blocks.push({ type: 'li', text: cleanInline(l.replace(/^\s*[-*]\s+(\[[ xX]\]\s+)?/, (m, c) => c ? '[ ] ' : '')) }));
+    } else {
+      const para = rest.join('\n').trim();
+      const italic = /^\*[^*][\s\S]*\*$/.test(para);
+      blocks.push({ type: 'p', text: cleanInline(para), italic });
+    }
+  });
+  return blocks;
+}
+
+// ---------- DOCX ----------
+async function buildDocx(blocks){
+  await ensureJSZip();
+  const run = (text, italic) => {
+    const rPr = italic ? '<w:rPr><w:i/></w:rPr>' : '';
+    return text.split('\n').map((p, i, arr) =>
+      `<w:r>${rPr}<w:t xml:space="preserve">${xmlEsc(p)}</w:t></w:r>` + (i < arr.length - 1 ? '<w:r><w:br/></w:r>' : '')
+    ).join('');
+  };
+  const body = blocks.map(b => {
+    if (b.type === 'hr') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    if (b.type === 'h1' || b.type === 'h2' || b.type === 'h3') {
+      return `<w:p><w:pPr><w:pStyle w:val="Heading${b.type[1]}"/></w:pPr>${run(b.text, false)}</w:p>`;
+    }
+    if (b.type === 'li') {
+      return `<w:p><w:pPr><w:ind w:left="360" w:hanging="260"/></w:pPr><w:r><w:t xml:space="preserve">• </w:t></w:r>${run(b.text, false)}</w:p>`;
+    }
+    return `<w:p>${run(b.text, b.italic)}</w:p>`;
+  }).join('');
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const hs = (id, name, lvl, sz) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="${lvl}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs('Heading1','heading 1',0,32)}${hs('Heading2','heading 2',1,26)}${hs('Heading3','heading 3',2,24)}</w:styles>`;
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  zip.file('word/document.xml', doc);
+  zip.file('word/styles.xml', styles);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+}
+
+// ---------- PDF ----------
+async function buildPdf(blocks){
+  await ensureJsPdf();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const M = 56, maxW = W - 2 * M;
+  let y = M;
+  const safe = t => String(t).replace(/[^\u0000-ÿ‘-„–—•…€]/g, '');
+  const put = (text, size, style, gapAfter, indent) => {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(size);
+    const lh = size * 1.35;
+    doc.splitTextToSize(safe(text), maxW - indent).forEach(line => {
+      if (y + lh > H - M) { doc.addPage(); y = M; }
+      doc.text(line, M + indent, y + size);
+      y += lh;
+    });
+    y += gapAfter;
+  };
+  blocks.forEach(b => {
+    if (b.type === 'hr') { if (y > M) { doc.addPage(); y = M; } return; }
+    if (b.type === 'h1') return put(b.text, 18, 'bold', 8, 0);
+    if (b.type === 'h2') { y += 4; return put(b.text, 14, 'bold', 6, 0); }
+    if (b.type === 'h3') return put(b.text, 12, 'bold', 4, 0);
+    if (b.type === 'li') return put('• ' + b.text, 11, 'normal', 3, 12);
+    return put(b.text, 11, b.italic ? 'italic' : 'normal', 7, 0);
+  });
+  return doc.output('blob');
+}
+
+// ---------- EPUB ----------
+function blocksToXhtml(blocks){
+  let out = '', inList = false;
+  const close = () => { if (inList) { out += '</ul>'; inList = false; } };
+  blocks.forEach(b => {
+    if (b.type === 'li') {
+      if (!inList) { out += '<ul>'; inList = true; }
+      out += `<li>${xmlEsc(b.text)}</li>`;
+      return;
+    }
+    close();
+    if (b.type === 'h1' || b.type === 'h2' || b.type === 'h3') out += `<${b.type}>${xmlEsc(b.text)}</${b.type}>`;
+    else {
+      const html = xmlEsc(b.text).replace(/\n/g, '<br/>');
+      out += `<p>${b.italic ? '<em>' + html + '</em>' : html}</p>`;
+    }
+  });
+  close();
+  return out;
+}
+
+async function buildEpub(blocks, title){
+  await ensureJSZip();
+  const chapters = [];
+  let cur = [];
+  blocks.forEach(b => {
+    if (b.type === 'hr') { if (cur.length) chapters.push(cur); cur = []; }
+    else cur.push(b);
+  });
+  if (cur.length) chapters.push(cur);
+  if (!chapters.length) chapters.push([{ type: 'p', text: '(vazio)' }]);
+
+  const chTitle = (c, i) => { const h = c.find(b => b.type === 'h2' || b.type === 'h1'); return h ? h.text : 'Parte ' + (i + 1); };
+  const uuid = 'urn:uuid:' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
+  const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const head = t => `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="pt-BR" lang="pt-BR"><head><meta charset="utf-8"/><title>${xmlEsc(t)}</title><style>body{font-family:serif;line-height:1.5;}p{margin:0 0 .8em;}</style></head><body>`;
+
+  const zip = new JSZip();
+  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  zip.file('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+
+  let manifest = '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>';
+  let spine = '', navLis = '', navPoints = '';
+  chapters.forEach((c, i) => {
+    const id = 'c' + (i + 1), t = chTitle(c, i);
+    zip.file(`OEBPS/${id}.xhtml`, head(t) + blocksToXhtml(c) + '</body></html>');
+    manifest += `<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml"/>`;
+    spine += `<itemref idref="${id}"/>`;
+    navLis += `<li><a href="${id}.xhtml">${xmlEsc(t)}</a></li>`;
+    navPoints += `<navPoint id="np${i + 1}" playOrder="${i + 1}"><navLabel><text>${xmlEsc(t)}</text></navLabel><content src="${id}.xhtml"/></navPoint>`;
+  });
+  zip.file('OEBPS/nav.xhtml', head('Sumário') + `<nav epub:type="toc" id="toc"><h1>Sumário</h1><ol>${navLis}</ol></nav></body></html>`);
+  zip.file('OEBPS/toc.ncx', `<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uuid}"/></head><docTitle><text>${xmlEsc(title)}</text></docTitle><navMap>${navPoints}</navMap></ncx>`);
+  zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uuid}</dc:identifier><dc:title>${xmlEsc(title)}</dc:title><dc:language>pt-BR</dc:language><meta property="dcterms:modified">${modified}</meta></metadata><manifest>${manifest}</manifest><spine toc="ncx">${spine}</spine></package>`);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+}
+
+function triggerFileDownload(filename, blob){
+  shareOrDownload(filename, blob).then(done => { if (!done) plainDownload(filename, blob); });
+}
+function plainDownload(filename, blob){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.export-btn');
+  if (!btn) return;
+  const fmt = btn.dataset.fmt;
+  const isSummary = btn.dataset.src === 'summary';
+  const md = isSummary ? summaryText.value : outTextEl.value;
+  if (!md.trim()) return;
+  const base = selectedFile ? selectedFile.name.replace(/\.pdf$/i, '') : 'documento';
+  const name = isSummary ? base + '-resumo' : base;
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Gerando…';
+  try {
+    const blocks = mdToBlocks(md);
+    let blob;
+    if (fmt === 'docx') blob = await buildDocx(blocks);
+    else if (fmt === 'pdf') blob = await buildPdf(blocks);
+    else blob = await buildEpub(blocks, name);
+    triggerFileDownload(`${name}.${fmt}`, blob);
+  } catch (err) {
+    console.error('Falha ao exportar', fmt, err);
+    showError(`Não foi possível gerar o arquivo .${fmt} (${ocrFailReason(err) === 'falha ao carregar componente do app' ? 'a biblioteca de exportação não carregou — recarregue o app' : 'erro ao montar o arquivo'}).`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+});
+
+// --- Reiniciar ---
+resetBtn.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  filenameEl.style.display = 'none';
+  convertBtn.disabled = true;
+  progressEl.style.display = 'none';
+  resultCardEl.style.display = 'none';
+  resetRow.style.display = 'none';
+  errorBanner.style.display = 'none';
+  pageListEl.innerHTML = '';
+  currentPdf = null;
+  pageContents = [];
+  currentPanels = [];
+  currentRows = [];
+  autoOcrAppliedPages = new Set();
+  nativeMd = [];
+  cancelOcr = false;
+  cancelOcrBtn.style.display = 'none';
+  if (tesseractWorkerPromise) {
+    tesseractWorkerPromise.then(w => w && w.terminate && w.terminate()).catch(() => {});
+    tesseractWorkerPromise = null;
+  }
+  resetSummary();
+});
+
+// --- PWA: service worker + botão de instalar ---
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); deferredInstall = e;
+  document.getElementById('installBar').style.display = 'flex';
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice.catch(() => {});
+  deferredInstall = null;
+  document.getElementById('installBar').style.display = 'none';
+});
+window.addEventListener('appinstalled', () => { document.getElementById('installBar').style.display = 'none'; });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW falhou', e));
+} else {
+  document.getElementById('offlineBadge').textContent = 'Abra por endereço https para instalar';
+}
+</script>
+</body>
+</html>

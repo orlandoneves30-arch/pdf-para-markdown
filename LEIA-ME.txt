@@ -1,0 +1,16 @@
+PDF para Markdown - app de celular (PWA, funciona offline)
+
+Tudo que o app usa (leitor de PDF, OCR em português, exportação) está na pasta lib/.
+Nada é baixado da internet depois de instalado.
+
+COMO COLOCAR NO CELULAR
+1. Publique esta pasta inteira em um endereço https (o celular só instala PWA por https).
+   Opções gratuitas: Netlify Drop (app.netlify.com/drop, arrastar a pasta),
+   GitHub Pages ou Cloudflare Pages.
+2. Abra o endereço no Chrome (Android) ou Safari (iPhone).
+   Android: botão "Instalar" no topo do app ou menu > Instalar app.
+   iPhone: Compartilhar > Adicionar à Tela de Início.
+3. Abra uma vez com internet para ele guardar os arquivos (cerca de 12 MB). Depois funciona em modo avião.
+
+Para testar no computador: rode "python -m http.server 8765" dentro desta pasta e abra http://localhost:8765
+Ao alterar qualquer arquivo, mude CACHE = 'pdf-md-v1' em sw.js para v2, v3... para o celular atualizar.
